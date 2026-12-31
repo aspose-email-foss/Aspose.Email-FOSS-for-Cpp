@@ -28,6 +28,7 @@ exposes both a low-level container API (`cfb_reader`/`cfb_writer`,
 ## At a Glance
 
 ```mermaid
+%%{init: {"flowchart": {"useMaxWidth": true}}}%%
 flowchart TD
   subgraph StartingPoints["Starting Points"]
     direction TB
@@ -294,7 +295,7 @@ structure directly for callers that need it.
 <details>
 <summary>View the Full API Surface</summary>
 
-### Foss
+### Cfb
 
 | Class | Description |
 |---|---|
@@ -305,17 +306,6 @@ structure directly for callers that need it.
 | `cfb_storage` | Mutable CFB storage node — a directory-like container of child nodes (nested storages and streams), built with `add_storage`/`add_stream`. |
 | `cfb_stream` | Mutable CFB stream node holding a raw byte payload (`data()`). |
 | `cfb_writer` | Static serializer that writes a `cfb_document` to bytes, a file, or an output stream (`to_bytes`/`write_file`/`write_stream`). |
-| `mapi_attachment` | Mutable MAPI attachment — filename, raw `data`, MIME type, content ID, an optional embedded `mapi_message`, and its own MAPI properties; built via `from_bytes`/`from_stream`. |
-| `mapi_message` | Mutable high-level MSG object — creates, loads (`from_file`/`from_stream`/`load_from_eml`), edits, and saves Outlook `.msg` messages, with subject/body, recipients, attachments, and MAPI properties. |
-| `mapi_property` | A single MAPI property — numeric `property_id`, `property_type`, `value`, and `flags`, combined into a `property_tag`. |
-| `mapi_property_collection` | Ordered collection of `mapi_property` entries, keyed by (property ID, property type), with `set`/`add`/`get`/`remove` lookup. |
-| `mapi_recipient` | Mutable MAPI recipient — display name, email address, recipient type, address type, and its own `mapi_property_collection`. |
-| `msg_document` | Mutable MSG document model — wraps a `msg_storage` root, and converts to a `cfb_document` for CFB serialization via `to_cfb_document`. |
-| `msg_exception` | Exception type thrown for malformed or unsupported MSG structures (a `std::runtime_error` subclass). |
-| `msg_reader` | Reader for the MSG-specific container layout, built on top of a `cfb_reader` — validates the top-level MSG structure and records `validation_issues`. |
-| `msg_storage` | Mutable MSG storage node — name, role (`msg_storage_role`), CLSID/timestamps, and child `msg_stream`/`msg_storage` collections, with `add_stream`/`add_storage`/`find_stream`/`find_storage`. |
-| `msg_stream` | Mutable MSG stream node holding a name, raw byte payload, CLSID, and state/timestamp metadata. |
-| `msg_writer` | Static serializer that writes a `msg_document` to bytes, a file, or an output stream (`to_bytes`/`write_file`/`write_stream`). |
 
 #### Structs
 
@@ -328,12 +318,33 @@ structure directly for callers that need it.
 
 | Enumeration | Description |
 |---|---|
-| `common_message_property_id` | Common MAPI property identifiers used by the MSG reader/writer for core message semantics (`message_class`, `subject`, `body`, `sender_email_address`, `attach_filename`, and more). |
 | `directory_color_flag` | Red-black tree color used by a CFB directory entry's sibling links (`red`, `black`). |
 | `directory_object_type` | Classifies a CFB directory entry's payload — `unknown_or_unallocated`, `storage_object`, `stream_object`, or `root_storage_object`. |
+| `sector_marker` | Special FAT marker values reserved for sector allocation metadata (`difsect`, `fatsect`, `endofchain`, `freesect`). |
+
+### Msg
+
+| Class | Description |
+|---|---|
+| `mapi_attachment` | Mutable MAPI attachment — filename, raw `data`, MIME type, content ID, an optional embedded `mapi_message`, and its own MAPI properties; built via `from_bytes`/`from_stream`. |
+| `mapi_message` | Mutable high-level MSG object — creates, loads (`from_file`/`from_stream`/`load_from_eml`), edits, and saves Outlook `.msg` messages, with subject/body, recipients, attachments, and MAPI properties. |
+| `mapi_property` | A single MAPI property — numeric `property_id`, `property_type`, `value`, and `flags`, combined into a `property_tag`. |
+| `mapi_property_collection` | Ordered collection of `mapi_property` entries, keyed by (property ID, property type), with `set`/`add`/`get`/`remove` lookup. |
+| `mapi_recipient` | Mutable MAPI recipient — display name, email address, recipient type, address type, and its own `mapi_property_collection`. |
+| `msg_document` | Mutable MSG document model — wraps a `msg_storage` root, and converts to a `cfb_document` for CFB serialization via `to_cfb_document`. |
+| `msg_exception` | Exception type thrown for malformed or unsupported MSG structures (a `std::runtime_error` subclass). |
+| `msg_reader` | Reader for the MSG-specific container layout, built on top of a `cfb_reader` — validates the top-level MSG structure and records `validation_issues`. |
+| `msg_storage` | Mutable MSG storage node — name, role (`msg_storage_role`), CLSID/timestamps, and child `msg_stream`/`msg_storage` collections, with `add_stream`/`add_storage`/`find_stream`/`find_storage`. |
+| `msg_stream` | Mutable MSG stream node holding a name, raw byte payload, CLSID, and state/timestamp metadata. |
+| `msg_writer` | Static serializer that writes a `msg_document` to bytes, a file, or an output stream (`to_bytes`/`write_file`/`write_stream`). |
+
+#### Enumerations
+
+| Enumeration | Description |
+|---|---|
+| `common_message_property_id` | Common MAPI property identifiers used by the MSG reader/writer for core message semantics (`message_class`, `subject`, `body`, `sender_email_address`, `attach_filename`, and more). |
 | `msg_storage_role` | Classifies an MSG storage node's role — `generic`, `message`, `recipient`, `attachment`, `embedded_message`, `named_property_mapping`, or `custom_attachment`. |
 | `property_type_code` | MAPI property type codes used in MSG property tags (`ptyp_string`, `ptyp_binary`, `ptyp_integer32`, `ptyp_time`, and more, including their `ptyp_multiple_*` array variants). |
-| `sector_marker` | Special FAT marker values reserved for sector allocation metadata (`difsect`, `fatsect`, `endofchain`, `freesect`). |
 
 ---
 
@@ -347,14 +358,16 @@ structure directly for callers that need it.
   - `load_from_eml(path) -> mapi_message` / `load_from_eml(stream) -> mapi_message`
   - `subject()`/`set_subject(value)`, `body()`/`set_body(value)`, `html_body()`/`set_html_body(value)`
   - `sender_name()`/`set_sender_name(value)`, `sender_email_address()`/`set_sender_email_address(value)`
-  - `recipients() -> std::vector<mapi_recipient>`, `attachments() -> std::vector<mapi_attachment>`
-  - `add_recipient(email_address, display_name, recipient_type) -> mapi_recipient`
-  - `add_attachment(filename, data, mime_type, content_id) -> mapi_attachment` (byte-buffer or
+  - `recipients() -> std::vector<mapi_recipient>&`, `attachments() -> std::vector<mapi_attachment>&`
+    (both also have `const` overloads returning `const` references)
+  - `add_recipient(email_address, display_name, recipient_type) -> mapi_recipient&`
+  - `add_attachment(filename, data, mime_type, content_id) -> mapi_attachment&` (byte-buffer or
     stream overload)
-  - `add_embedded_message_attachment(message, filename, mime_type) -> mapi_attachment`
-  - `set_property(property_id, property_type, value, flags) -> mapi_property` /
-    `get_property_value(property_id, property_type) -> std::any`
-  - `validation_issues() -> std::vector<std::string>`
+  - `add_embedded_message_attachment(message, filename, mime_type) -> mapi_attachment&`
+  - `set_property(property_id, property_type, value, flags) -> mapi_property&` /
+    `get_property_value(property_id, property_type) -> const std::any*` (returns `nullptr` if the
+    property isn't found)
+  - `validation_issues() -> const std::vector<std::string>&`
   - `save() -> std::vector<std::uint8_t>` / `save(path) -> void` / `save(stream) -> void`
   - `save_to_eml() -> std::vector<std::uint8_t>` / `save_to_eml(path) -> void` /
     `save_to_eml(stream) -> void`
@@ -364,17 +377,18 @@ structure directly for callers that need it.
 
 - `msg_reader`
   - `from_file(path, strict) -> msg_reader` / `from_stream(stream, strict) -> msg_reader`
-  - `cfb() -> cfb::cfb_reader`, `validation_issues() -> std::vector<std::string>`
+  - `cfb() -> const cfb::cfb_reader&`, `validation_issues() -> const std::vector<std::string>&`
 - `msg_document`
   - `from_reader(reader) -> msg_document`, `from_file(path, strict) -> msg_document`,
     `from_stream(stream, strict) -> msg_document`
-  - `root() -> msg_storage`, `to_cfb_document() -> cfb::cfb_document`
+  - `root() -> msg_storage&`, `to_cfb_document() -> cfb::cfb_document`
 - `msg_writer`
   - `to_bytes(document) -> std::vector<std::uint8_t>`, `write_file(document, path) -> void`,
     `write_stream(document, stream) -> void`
 - `msg_storage`
-  - `add_stream(stream) -> msg_stream`, `add_storage(storage) -> msg_storage`,
-    `find_stream(stream_name) -> msg_stream`, `find_storage(storage_name) -> msg_storage`
+  - `add_stream(stream) -> msg_stream&`, `add_storage(storage) -> msg_storage&`,
+    `find_stream(stream_name) -> msg_stream*`, `find_storage(storage_name) -> msg_storage*` (both
+    return `nullptr` if not found)
   - properties: `streams: std::vector<msg_stream>`, `storages: std::vector<msg_storage>`,
     `role: msg_storage_role`
 
@@ -383,24 +397,25 @@ structure directly for callers that need it.
 - `cfb_reader`
   - `from_file(path)` / `from_stream(stream)` / `from_bytes(data)` /
     `from_buffer(data, size) -> cfb_reader`
-  - `header() -> header`, `directory_entries() -> std::vector<directory_entry>`,
-    `root_entry() -> directory_entry`
-  - `get_entry(stream_id) -> directory_entry`,
-    `get_stream_data(stream_id) -> std::vector<std::uint8_t>`
+  - `header() -> const header&`, `directory_entries() -> const std::vector<directory_entry>&`,
+    `root_entry() -> const directory_entry&`
+  - `get_entry(stream_id) -> const directory_entry&`,
+    `get_stream_data(stream_id) -> const std::vector<std::uint8_t>&`
   - `storage_ids()`/`stream_ids() -> std::vector<std::uint32_t>`,
     `child_ids(storage_stream_id) -> std::vector<std::uint32_t>`
   - `find_child_by_name(storage_stream_id, name) -> std::optional<std::uint32_t>`,
     `resolve_path(names, start_stream_id) -> std::optional<std::uint32_t>`
 - `cfb_document`
-  - `root() -> cfb_storage`
+  - `root() -> cfb_storage&`
   - `from_reader(reader)` / `from_file(path)` / `from_stream(stream)` / `from_bytes(data)` /
     `from_buffer(data, size) -> cfb_document`
 - `cfb_writer`
   - `to_bytes(document) -> std::vector<std::uint8_t>`, `write_file(document, path) -> void`,
     `write_stream(document, stream) -> void`
 - `cfb_storage` / `cfb_stream`
-  - `cfb_storage::add_storage(storage) -> cfb_storage`, `cfb_storage::add_stream(stream) -> cfb_stream`
-  - `cfb_stream::data() -> std::vector<std::uint8_t>` / `cfb_stream::set_data(value) -> void`
+  - `cfb_storage::add_storage(storage) -> cfb_storage&`, `cfb_storage::add_stream(stream) -> cfb_stream&`
+  - `cfb_stream::data() -> std::vector<std::uint8_t>&` (also has a `const` overload returning a
+    `const` reference) / `cfb_stream::set_data(value) -> void`
 
 ### Attachments, Recipients, and Properties
 
@@ -409,16 +424,18 @@ structure directly for callers that need it.
     `from_stream(filename, stream, mime_type, content_id) -> mapi_attachment`
   - `is_embedded_message() -> bool`
   - properties: `filename`, `data`, `mime_type`, `content_id`,
-    `embedded_message: std::shared_ptr<mapi_message>`
+    `embedded_message: std::shared_ptr<mapi_message>`, `properties: mapi_property_collection`
 - `mapi_recipient`
-  - properties: `display_name`, `email_address`, `recipient_type`, `address_type`
+  - properties: `display_name`, `email_address`, `recipient_type`, `address_type`,
+    `properties: mapi_property_collection`
 - `mapi_property_collection`
-  - `set(property) -> mapi_property`, `add(property_id, property_type, value, flags) -> mapi_property`
-  - `get(property_id, property_type) -> mapi_property`,
-    `remove(property_id, property_type) -> void`, `items() -> std::map<std::pair<std::uint16_t, std::uint16_t>, mapi_property>`
+  - `set(property) -> mapi_property&`, `add(property_id, property_type, value, flags) -> mapi_property&`
+  - `get(property_id, property_type) -> mapi_property*` (`nullptr` if absent),
+    `remove(property_id, property_type) -> void`, `items() -> const std::map<std::pair<std::uint16_t, std::uint16_t>, mapi_property>&`
 - `mapi_property`
   - `property_id() -> std::uint16_t`, `property_type() -> std::uint16_t`
-  - `value() -> std::any` / `set_value(value) -> void`, `property_tag() -> std::uint32_t`
+  - `value() -> std::any&` (also has a `const` overload returning `const std::any&`) /
+    `set_value(value) -> void`, `property_tag() -> std::uint32_t`
 
 </details>
 
